@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: meetmind-ai-backend
+    env: docker
+    plan: standard
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: WHISPER_MODEL_SIZE
+        value: small

@@ -1,0 +1,14 @@
+{
+  "appId": "com.meetmind.ai",
+  "appName": "MeetMind AI",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#090d16"
+    }
+  }
+}
