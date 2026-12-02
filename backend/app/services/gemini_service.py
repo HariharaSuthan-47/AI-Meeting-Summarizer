@@ -1,11 +1,31 @@
 import json
 import logging
 from typing import List, Dict, Any
+from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
 from app.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+class ExtractedActionItem(BaseModel):
+    task: str
+    assignee: str = "Team"
+    deadline: str = "Next Sync"
+    priority: str = "Medium"
+
+
+class SummaryExtractionOutput(BaseModel):
+    short_summary: str
+    detailed_summary: str
+    key_points: List[str] = Field(default_factory=list)
+    action_items: List[ExtractedActionItem] = Field(default_factory=list)
+
+
+class TranslationOutput(BaseModel):
+    translated_summary: str
+    translated_segments: List[str] = Field(default_factory=list)
 
 
 class GeminiIntelligenceService:
@@ -46,20 +66,7 @@ class GeminiIntelligenceService:
         prompt = f"""
 You are MeetMind AI, an executive meeting analyst fluent in English and Tamil.
 Analyze the following diarized transcript for the meeting titled "{title}".
-Return ONLY valid JSON matching this exact schema:
-{{
-  "short_summary": "2-3 sentence executive TL;DR summary",
-  "detailed_summary": "Comprehensive structured summary covering context, discussion flow, and decisions",
-  "key_points": ["Key takeaway 1", "Key takeaway 2", "Key takeaway 3"],
-  "action_items": [
-    {{
-      "task": "Specific actionable task",
-      "assignee": "Speaker name or person mentioned (default 'Team')",
-      "deadline": "Mentioned deadline or 'Next Sync'",
-      "priority": "High | Medium | Low"
-    }}
-  ]
-}}
+Extract a concise executive short_summary, a comprehensive detailed_summary, key_points, and action_items.
 
 Transcript:
 {transcript_text}
@@ -69,16 +76,19 @@ Transcript:
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
+                response_schema=SummaryExtractionOutput,
                 temperature=0.2,
             ),
         )
         try:
-            return json.loads(response.text)
+            if getattr(response, "parsed", None) is not None:
+                return response.parsed.model_dump()
+            return SummaryExtractionOutput.model_validate_json(response.text).model_dump()
         except Exception as exc:
             logger.error(f"Failed to parse Gemini JSON: {exc}")
             return {
-                "short_summary": response.text[:400],
-                "detailed_summary": response.text,
+                "short_summary": (response.text or "")[:400],
+                "detailed_summary": response.text or "",
                 "key_points": ["Review full transcript for details."],
                 "action_items": [],
             }
@@ -128,8 +138,7 @@ USER QUESTION:
         }
         prompt = f"""
 Translate the following meeting summary and transcript segments naturally into {lang_name}.
-Preserve technical terms and speaker intent. Return ONLY valid JSON with keys:
-"translated_summary" (string) and "translated_segments" (array of strings matching exact input length).
+Preserve technical terms and speaker intent. Keep translated_segments the exact same length and order as input segments.
 
 Input:
 {json.dumps(payload, ensure_ascii=False)}
@@ -139,10 +148,13 @@ Input:
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
+                response_schema=TranslationOutput,
                 temperature=0.2,
             ),
         )
-        return json.loads(response.text)
+        if getattr(response, "parsed", None) is not None:
+            return response.parsed.model_dump()
+        return TranslationOutput.model_validate_json(response.text).model_dump()
 
 
 gemini_service = GeminiIntelligenceService()

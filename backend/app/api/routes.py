@@ -186,6 +186,37 @@ def get_meeting_detail(meeting_id: str):
     }
 
 
+@router.delete("/meetings/{meeting_id}")
+def delete_meeting(meeting_id: str, x_user_id: str = Header(default="demo-user")):
+    if supabase_store.client:
+        meeting_result = (
+            supabase_store.client.table("meetings")
+            .select("audio_storage_path")
+            .eq("id", meeting_id)
+            .eq("user_id", x_user_id)
+            .execute()
+        )
+        if not meeting_result.data:
+            raise HTTPException(status_code=404, detail="Meeting not found")
+
+        audio_storage_path = meeting_result.data[0].get("audio_storage_path")
+        supabase_store.client.table("action_items").delete().eq("meeting_id", meeting_id).execute()
+        supabase_store.client.table("transcript_segments").delete().eq("meeting_id", meeting_id).execute()
+        supabase_store.client.table("meetings").delete().eq("id", meeting_id).eq("user_id", x_user_id).execute()
+
+        if audio_storage_path and not audio_storage_path.startswith("local://"):
+            supabase_store.delete_private_audio(audio_storage_path)
+    else:
+        meeting = LOCAL_DB["meetings"].get(meeting_id)
+        if not meeting or meeting.get("user_id") != x_user_id:
+            raise HTTPException(status_code=404, detail="Meeting not found")
+        LOCAL_DB["meetings"].pop(meeting_id, None)
+        LOCAL_DB["segments"].pop(meeting_id, None)
+        LOCAL_DB["actions"].pop(meeting_id, None)
+
+    return {"status": "deleted", "meeting_id": meeting_id}
+
+
 @router.patch("/meetings/{meeting_id}/speakers")
 def rename_speaker(meeting_id: str, payload: SpeakerRenameRequest):
     """Module 05: Rename auto-detected SPEAKER_00 labels to real attendee names."""
