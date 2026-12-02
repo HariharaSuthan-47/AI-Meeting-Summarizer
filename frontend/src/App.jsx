@@ -143,6 +143,11 @@ export default function App() {
             api={api}
             meetingData={activeMeeting}
             onRefresh={openMeetingDetail}
+            onDeleted={(meetingId) => {
+              setMeetings((current) => current.filter((meeting) => meeting.id !== meetingId));
+              setActiveMeeting(null);
+              setView('meetings');
+            }}
           />
         )}
 

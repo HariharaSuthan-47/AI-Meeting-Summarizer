@@ -29,17 +29,14 @@ class WhisperTranscriptionService:
         model = self.get_model()
         lang_arg = None if language in ("auto", "", None) else language
 
-        initial_prompt = (
-            "This is a professional business meeting in English and Tamil. "
-            "Accurate punctuation, technical terms, and action items."
-        )
+        initial_prompt = "Business meeting in English and Tamil."
 
         segments_iter, info = model.transcribe(
             audio_path,
             language=lang_arg,
-            beam_size=5,
+            beam_size=3,
             vad_filter=True,
-            vad_parameters=dict(min_silence_duration_ms=500),
+            vad_parameters=dict(min_silence_duration_ms=700),
             initial_prompt=initial_prompt,
         )
 

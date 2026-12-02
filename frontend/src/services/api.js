@@ -54,6 +54,10 @@ export const createApiClient = (userId = 'demo-user') => {
       });
       return data;
     },
+    deleteMeeting: async (meetingId) => {
+      const { data } = await client.delete(`/meetings/${meetingId}`);
+      return data;
+    },
     getExportUrl: (meetingId, format) => `${API_BASE}/meetings/${meetingId}/export/${format}`,
     searchKnowledgeBase: async (query) => {
       const { data } = await client.post('/knowledge-base/search', { query });

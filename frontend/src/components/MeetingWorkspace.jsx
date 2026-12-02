@@ -9,9 +9,10 @@ import {
   Users,
   Send,
   Edit3,
+  Trash2,
 } from 'lucide-react';
 
-export default function MeetingWorkspace({ api, meetingData, onRefresh }) {
+export default function MeetingWorkspace({ api, meetingData, onRefresh, onDeleted }) {
   const { meeting, segments = [], action_items = [] } = meetingData;
   const [activeTab, setActiveTab] = useState('summary');
   const [chatInput, setChatInput] = useState('');
@@ -22,6 +23,7 @@ export default function MeetingWorkspace({ api, meetingData, onRefresh }) {
   const [translating, setTranslating] = useState(false);
   const [translatedData, setTranslatedData] = useState(null);
   const [renameTarget, setRenameTarget] = useState({ label: '', name: '' });
+  const [deleting, setDeleting] = useState(false);
 
   const uniqueSpeakers = Array.from(
     new Map(segments.map((s) => [s.speaker_label, s.speaker_name || s.speaker_label])).entries()
@@ -68,6 +70,32 @@ export default function MeetingWorkspace({ api, meetingData, onRefresh }) {
     onRefresh(meeting.id);
   };
 
+  const handleDeleteMeeting = async () => {
+    if (deleting) return;
+    const confirmed = window.confirm(`Delete "${meeting.title}" permanently?`);
+    if (!confirmed) return;
+
+    setDeleting(true);
+    try {
+      if (typeof api.deleteMeeting === 'function') {
+        await api.deleteMeeting(meeting.id);
+      } else {
+        const res = await fetch(`/api/meetings/${meeting.id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Failed to delete meeting');
+      }
+
+      if (typeof onDeleted === 'function') {
+        onDeleted(meeting.id);
+      } else if (typeof onRefresh === 'function') {
+        onRefresh(null);
+      }
+    } catch (err) {
+      alert(err?.message || 'Could not delete meeting.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const displaySegments = translatedData?.segments || segments;
 
   return (
@@ -92,6 +120,15 @@ export default function MeetingWorkspace({ api, meetingData, onRefresh }) {
           <a className="btn-glass" href={api.getExportUrl(meeting.id, 'txt')} target="_blank" rel="noreferrer">
             <Download size={15} /> TXT
           </a>
+          <button
+            type="button"
+            className="btn-glass"
+            onClick={handleDeleteMeeting}
+            disabled={deleting}
+            style={{ borderColor: 'rgba(239, 68, 68, 0.45)', color: '#fca5a5' }}
+          >
+            <Trash2 size={15} /> {deleting ? 'Deleting...' : 'Delete'}
+          </button>
         </div>
       </div>
 

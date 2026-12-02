@@ -32,5 +32,10 @@ class SupabaseStore:
         )
         return res.get("signedURL")
 
+    def delete_private_audio(self, storage_path: str) -> None:
+        if not self.client or not storage_path or storage_path.startswith("local://"):
+            return
+        self.client.storage.from_(settings.SUPABASE_STORAGE_BUCKET).remove([storage_path])
+
 
 supabase_store = SupabaseStore()
