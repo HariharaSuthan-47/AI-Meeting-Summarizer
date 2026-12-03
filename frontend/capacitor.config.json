@@ -1,5 +1,9 @@
 {
+<<<<<<< HEAD
   "appId": "com.meetmind.ai",
+=======
+  "appId": "ai.meetmind.workspace",
+>>>>>>> 591164b (Initial commit for trilla-frontend-merged)
   "appName": "MeetMind AI",
   "webDir": "dist",
   "server": {
@@ -8,7 +12,11 @@
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 1500,
+<<<<<<< HEAD
       "backgroundColor": "#090d16"
+=======
+      "backgroundColor": "#07060d"
+>>>>>>> 591164b (Initial commit for trilla-frontend-merged)
     }
   }
 }
